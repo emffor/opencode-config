@@ -65,8 +65,8 @@ No arquivo de controles, `true` habilita e `false` desabilita. Por exemplo:
 Depois de salvar, execute `node apply-mcps.mjs` neste repositório.
 O script detecta Mac/Ubuntu automaticamente e aplica as escolhas; salvar o JSON
 sozinho não aplica a mudança. É necessário Node.js 20 ou superior, sem instalar pacotes.
-Os MCPs Ubuntu e os MCPs remotos do Mac usam `node-with-nvm.sh`, que carrega o
-`nvm` e executa a versão `default` do servidor. Os MCPs locais do Mac usam
+Os MCPs Node do Ubuntu e os MCPs remotos do Mac usam `node-with-nvm.sh`, que carrega o
+`nvm` e executa a versão `default` do servidor. Os MCPs Node locais do Mac usam
 `fnm exec --using=default`. Após atualizar o Node, selecione a versão desejada
 como padrão no gerenciador do respectivo ambiente; não é necessário editar os
 perfis por causa da versão.
@@ -76,6 +76,49 @@ Credenciais devem continuar nos arquivos `.env` externos, nunca nos perfis.
 No Mac, os MCPs com sufixo `emfforserver` usam o servidor via SSH. Bitbucket também
 usa o Ubuntu por SSH, mantendo seu nome habitual. No perfil Ubuntu, todos executam
 no servidor.
+
+## Laravel Boost por projeto
+
+No macOS, o MCP `laravel-boost` fica ativo na configuração global. Abra o
+OpenCode na raiz de uma aplicação com `laravel/boost` já instalado; não é
+necessário cadastrar o MCP no projeto. O comando usa o `artisan` dessa aplicação,
+desativa o Xdebug apenas no próprio processo e usa `APP_ENV=local` somente
+quando não existe `.env` nem `APP_ENV` definido.
+
+Não há ativação condicional por projeto: fora de uma aplicação Laravel ou sem o
+pacote instalado, o MCP pode aparecer como `failed`. Para voltar à ativação
+somente por projeto, altere `"laravel-boost"` para `false` em
+`configs/mcps-macos.jsonc` e execute `node apply-mcps.mjs macos`.
+
+No Ubuntu, o cadastro global permanece desativado por padrão. Para ativar
+em um projeto no Ubuntu ou quando o cadastro global estiver desativado:
+
+Na raiz da aplicação (onde fica o `artisan`), confirme que
+`composer show laravel/boost` encontra o pacote instalado. Se encontrar, adicione
+o bloco abaixo ao `opencode.jsonc` local, preservando as configurações existentes.
+Repita a definição completa do servidor, pois a entrada local substitui a global:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "laravel-boost": {
+        "type": "local",
+        "command": ["php", "artisan", "boost:mcp"],
+        "cwd": ".",
+        "disabled": false
+      }
+    }
+  }
+}
+```
+
+Abra o OpenCode na raiz da aplicação e confira `opencode mcp list` ou `/mcps`.
+O PHP deve estar no `PATH` do processo OpenCode; o comando roda na máquina onde
+o OpenCode executa, sem SSH para outro projeto. Não coloque o bloco em uma
+pasta pai compartilhada, pois a configuração pode ser herdada. Se remover o
+pacote, remova também a entrada local para voltar ao padrão desativado.
 
 ## REA local no Ubuntu
 

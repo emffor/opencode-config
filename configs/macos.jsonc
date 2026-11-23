@@ -33,6 +33,17 @@
         ],
         "disabled": true,
       },
+      // Ative apenas na configuração local de projetos com Laravel Boost instalado.
+      "laravel-boost": {
+        "type": "local",
+        "command": [
+          "sh",
+          "-c",
+          "if [ ! -f artisan ]; then printf '%s\\n' 'Laravel Boost: abra o OpenCode na raiz de um projeto Laravel.' >&2; exit 1; fi; if [ ! -f .env ] && [ -z \"${APP_ENV+x}\" ]; then export APP_ENV=local; fi; exec php artisan boost:mcp",
+        ],
+        "cwd": ".",
+        "environment": { "XDEBUG_MODE": "off" },
+      },
       // Ponte SSH para o mesmo coordenador HTTP do Hub. Token permanece no Ubuntu.
       "pentest-mcp-emfforserver": {
         "type": "local",

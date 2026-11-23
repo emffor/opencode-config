@@ -1,7 +1,8 @@
-// MCPs do macOS. Execução remota no Ubuntu via SSH.
+// MCPs do macOS. Alguns executam no Ubuntu via SSH.
 {
   "bitbucket-review": true,
   "bitbucket-review-emfforserver": false,
+  "laravel-boost": true,
   "pentest-mcp-emfforserver": true,
   "rea": false,
   "rea-emfforserver": true

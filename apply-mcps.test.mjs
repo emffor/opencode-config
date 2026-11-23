@@ -77,6 +77,17 @@ test('geração é idempotente, preserva MCPs e perfil e não inclui plugins nos
     assert.equal(active.plugins, undefined);
     assert.equal(active.model, profile.model);
     assert.deepEqual(Object.keys(active.mcp.servers), Object.keys(profile.mcp.servers));
+    const boost = active.mcp.servers['laravel-boost'];
+    assert.equal(boost.type, 'local');
+    assert.equal(boost.cwd, '.');
+    assert.equal(boost.disabled, platform === 'ubuntu');
+    if (platform === 'macos') {
+      assert.deepEqual(boost.command.slice(0, 2), ['sh', '-c']);
+      assert.match(boost.command[2], /exec php artisan boost:mcp$/);
+      assert.deepEqual(boost.environment, { XDEBUG_MODE: 'off' });
+    } else {
+      assert.deepEqual(boost.command, ['php', 'artisan', 'boost:mcp']);
+    }
   }
 });
 

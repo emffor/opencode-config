@@ -16,6 +16,13 @@
         ],
         "disabled": false,
       },
+      // Ative apenas na configuração local de projetos com Laravel Boost instalado.
+      "laravel-boost": {
+        "type": "local",
+        "command": ["php", "artisan", "boost:mcp"],
+        "cwd": ".",
+        "disabled": true,
+      },
       // Mesmo coordenador HTTP do Hub; a ponte lê o token privado no Ubuntu.
       "pentest": {
         "type": "local",
