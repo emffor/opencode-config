@@ -79,7 +79,7 @@ no servidor.
 
 ## Laravel Boost
 
-No macOS e no Ubuntu, o MCP `laravel-boost` fica ativo na configuração global. Abra o
+No macOS e no Ubuntu, o MCP `laravel-boost` fica cadastrado globalmente. Abra o
 OpenCode na raiz de uma aplicação com `laravel/boost` já instalado; não é
 necessário cadastrar o MCP no projeto. O comando usa o `artisan` dessa aplicação,
 desativa o Xdebug apenas no próprio processo e usa `APP_ENV=local` somente
@@ -88,9 +88,12 @@ quando não existe `.env` nem `APP_ENV` definido.
 O PHP deve estar no `PATH` do processo OpenCode. Na raiz da aplicação, confira
 `opencode mcp list` ou `/mcps`.
 
-Não há ativação condicional por projeto: fora de uma aplicação Laravel ou sem o
-pacote instalado, o MCP pode aparecer como `failed`. Para desativar o cadastro
-global, altere `"laravel-boost"` para `false` em `configs/mcps-ubuntu.jsonc` ou
+No Ubuntu, o plugin deixa o Boost como `disabled` se a pasta aberta não tiver
+`artisan`, o autoloader e o Boost instalado em `vendor`, ou se o PHP não estiver
+no `PATH`. Se esses pré-requisitos mudarem com o projeto aberto, use `/reload`.
+No macOS, o comportamento não mudou: fora de uma aplicação compatível, o Boost
+pode aparecer como `failed`. Para desativá-lo globalmente, altere
+`"laravel-boost"` para `false` em `configs/mcps-ubuntu.jsonc` ou
 `configs/mcps-macos.jsonc` e execute `node apply-mcps.mjs` no ambiente correspondente.
 Se preferir cadastrá-lo manualmente por projeto, copie a definição completa do
 perfil para o `opencode.jsonc` da aplicação: uma entrada local substitui a global.

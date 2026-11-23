@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, symlink, lstat, realpath, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, writeFile, readFile, symlink, lstat, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { applyMcps, parseJsonc } from './apply-mcps.mjs';
+import { canRunBoost } from './plugins/ubuntu/laravel-boost/availability.mjs';
 
 test('JSONC preserva strings, URLs e vírgulas dentro de strings', () => {
   assert.deepEqual(parseJsonc('{/* comentário */"url":"https://example.com", "text":",}", // comentário\n}'), {
@@ -59,7 +60,7 @@ async function fixture(t, switches) {
   return root;
 }
 
-test('geração é idempotente, preserva MCPs e perfil e não inclui plugins nos dois ambientes', async (t) => {
+test('geração é idempotente e mantém a ativação condicional do Boost apenas no Ubuntu', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'opencode-mcps-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'configs'));
@@ -68,14 +69,13 @@ test('geração é idempotente, preserva MCPs e perfil e não inclui plugins nos
       await writeFile(join(root, 'configs', filename), await readFile(new URL(`./configs/${filename}`, import.meta.url), 'utf8'));
     }
     const profile = parseJsonc(await readFile(join(root, 'configs', `${platform}.jsonc`), 'utf8'));
-    assert.equal(profile.plugins, undefined);
     await applyMcps(root, platform);
     const first = await readFile(join(root, 'opencode.jsonc'), 'utf8');
     await applyMcps(root, platform);
     const second = await readFile(join(root, 'opencode.jsonc'), 'utf8');
     assert.equal(second, first);
     const active = parseJsonc(second);
-    assert.equal(active.plugins, undefined);
+    assert.deepEqual(active.plugins, platform === 'ubuntu' ? ['./plugins/ubuntu/laravel-boost'] : undefined);
     assert.equal(active.model, profile.model);
     assert.deepEqual(Object.keys(active.mcp.servers), Object.keys(profile.mcp.servers));
     const boost = active.mcp.servers['laravel-boost'];
@@ -86,6 +86,26 @@ test('geração é idempotente, preserva MCPs e perfil e não inclui plugins nos
     assert.match(boost.command[2], /exec php artisan boost:mcp$/);
     assert.deepEqual(boost.environment, { XDEBUG_MODE: 'off' });
   }
+});
+
+test('Laravel Boost no Ubuntu só é elegível com artisan, pacote instalado e PHP executável', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'opencode-boost-check-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bin = join(root, 'bin');
+  const php = join(bin, 'php');
+  const boost = join(root, 'vendor', 'laravel', 'boost');
+  await mkdir(boost, { recursive: true });
+  await mkdir(bin);
+  await writeFile(php, '', { mode: 0o700 });
+  assert.equal(await canRunBoost(root, bin), false);
+  await writeFile(join(root, 'artisan'), '');
+  await writeFile(join(root, 'vendor', 'autoload.php'), '');
+  assert.equal(await canRunBoost(root, bin), false);
+  await writeFile(join(boost, 'composer.json'), '{}');
+  assert.equal(await canRunBoost(root, bin), true);
+  assert.equal(await canRunBoost(root, undefined), false);
+  await chmod(php, 0o600);
+  assert.equal(await canRunBoost(root, bin), false);
 });
 
 test('Laravel Boost no Ubuntu usa o artisan local e só define APP_ENV sem .env e sem variável herdada', async (t) => {
