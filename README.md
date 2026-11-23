@@ -77,48 +77,23 @@ No Mac, os MCPs com sufixo `emfforserver` usam o servidor via SSH. Bitbucket tam
 usa o Ubuntu por SSH, mantendo seu nome habitual. No perfil Ubuntu, todos executam
 no servidor.
 
-## Laravel Boost por projeto
+## Laravel Boost
 
-No macOS, o MCP `laravel-boost` fica ativo na configuração global. Abra o
+No macOS e no Ubuntu, o MCP `laravel-boost` fica ativo na configuração global. Abra o
 OpenCode na raiz de uma aplicação com `laravel/boost` já instalado; não é
 necessário cadastrar o MCP no projeto. O comando usa o `artisan` dessa aplicação,
 desativa o Xdebug apenas no próprio processo e usa `APP_ENV=local` somente
 quando não existe `.env` nem `APP_ENV` definido.
 
+O PHP deve estar no `PATH` do processo OpenCode. Na raiz da aplicação, confira
+`opencode mcp list` ou `/mcps`.
+
 Não há ativação condicional por projeto: fora de uma aplicação Laravel ou sem o
-pacote instalado, o MCP pode aparecer como `failed`. Para voltar à ativação
-somente por projeto, altere `"laravel-boost"` para `false` em
-`configs/mcps-macos.jsonc` e execute `node apply-mcps.mjs macos`.
-
-No Ubuntu, o cadastro global permanece desativado por padrão. Para ativar
-em um projeto no Ubuntu ou quando o cadastro global estiver desativado:
-
-Na raiz da aplicação (onde fica o `artisan`), confirme que
-`composer show laravel/boost` encontra o pacote instalado. Se encontrar, adicione
-o bloco abaixo ao `opencode.jsonc` local, preservando as configurações existentes.
-Repita a definição completa do servidor, pois a entrada local substitui a global:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "laravel-boost": {
-        "type": "local",
-        "command": ["php", "artisan", "boost:mcp"],
-        "cwd": ".",
-        "disabled": false
-      }
-    }
-  }
-}
-```
-
-Abra o OpenCode na raiz da aplicação e confira `opencode mcp list` ou `/mcps`.
-O PHP deve estar no `PATH` do processo OpenCode; o comando roda na máquina onde
-o OpenCode executa, sem SSH para outro projeto. Não coloque o bloco em uma
-pasta pai compartilhada, pois a configuração pode ser herdada. Se remover o
-pacote, remova também a entrada local para voltar ao padrão desativado.
+pacote instalado, o MCP pode aparecer como `failed`. Para desativar o cadastro
+global, altere `"laravel-boost"` para `false` em `configs/mcps-ubuntu.jsonc` ou
+`configs/mcps-macos.jsonc` e execute `node apply-mcps.mjs` no ambiente correspondente.
+Se preferir cadastrá-lo manualmente por projeto, copie a definição completa do
+perfil para o `opencode.jsonc` da aplicação: uma entrada local substitui a global.
 
 ## REA local no Ubuntu
 

@@ -16,12 +16,16 @@
         ],
         "disabled": false,
       },
-      // Ative apenas na configuração local de projetos com Laravel Boost instalado.
+      // Usa o artisan da aplicação aberta no OpenCode.
       "laravel-boost": {
         "type": "local",
-        "command": ["php", "artisan", "boost:mcp"],
+        "command": [
+          "sh",
+          "-c",
+          "if [ ! -f artisan ]; then printf '%s\\n' 'Laravel Boost: abra o OpenCode na raiz de um projeto Laravel.' >&2; exit 1; fi; if [ ! -f .env ] && [ -z \"${APP_ENV+x}\" ]; then export APP_ENV=local; fi; exec php artisan boost:mcp",
+        ],
         "cwd": ".",
-        "disabled": true,
+        "environment": { "XDEBUG_MODE": "off" },
       },
       // Mesmo coordenador HTTP do Hub; a ponte lê o token privado no Ubuntu.
       "pentest": {

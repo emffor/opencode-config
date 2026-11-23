@@ -4,7 +4,7 @@
 // node apply-mcps.mjs ubuntu
 {
   "bitbucket-review": true,
-  "laravel-boost": false,
+  "laravel-boost": true,
   "pentest": true,
   "rea": true
 }

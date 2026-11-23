@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, symlink, lstat, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, symlink, lstat, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { applyMcps, parseJsonc } from './apply-mcps.mjs';
 
 test('JSONC preserva strings, URLs e vírgulas dentro de strings', () => {
@@ -80,15 +81,47 @@ test('geração é idempotente, preserva MCPs e perfil e não inclui plugins nos
     const boost = active.mcp.servers['laravel-boost'];
     assert.equal(boost.type, 'local');
     assert.equal(boost.cwd, '.');
-    assert.equal(boost.disabled, platform === 'ubuntu');
-    if (platform === 'macos') {
-      assert.deepEqual(boost.command.slice(0, 2), ['sh', '-c']);
-      assert.match(boost.command[2], /exec php artisan boost:mcp$/);
-      assert.deepEqual(boost.environment, { XDEBUG_MODE: 'off' });
-    } else {
-      assert.deepEqual(boost.command, ['php', 'artisan', 'boost:mcp']);
-    }
+    assert.equal(boost.disabled, false);
+    assert.deepEqual(boost.command.slice(0, 2), ['sh', '-c']);
+    assert.match(boost.command[2], /exec php artisan boost:mcp$/);
+    assert.deepEqual(boost.environment, { XDEBUG_MODE: 'off' });
   }
+});
+
+test('Laravel Boost no Ubuntu usa o artisan local e só define APP_ENV sem .env e sem variável herdada', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'opencode-boost-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const profile = parseJsonc(await readFile(new URL('./configs/ubuntu.jsonc', import.meta.url), 'utf8'));
+  const boost = profile.mcp.servers['laravel-boost'];
+  await writeFile(join(root, 'php'), '#!/bin/sh\nprintf "%s\\n" "$PWD" "$@" "${APP_ENV-<ausente>}" "$XDEBUG_MODE"\n', { mode: 0o700 });
+  const [command, ...args] = boost.command;
+  const run = (env = {}) => spawnSync(command, args, {
+    cwd: join(root, boost.cwd),
+    env: { PATH: `${root}:${process.env.PATH}`, XDEBUG_MODE: 'debug', ...env, ...boost.environment },
+    encoding: 'utf8',
+  });
+
+  const withoutArtisan = run();
+  assert.equal(withoutArtisan.status, 1);
+  assert.equal(withoutArtisan.stdout, '');
+  assert.match(withoutArtisan.stderr, /raiz de um projeto Laravel/);
+
+  await writeFile(join(root, 'artisan'), '');
+  const cwd = await realpath(root);
+  function assertAppEnv(env, expected) {
+    const result = run(env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `${cwd}\nartisan\nboost:mcp\n${expected}\noff\n`);
+  }
+  assertAppEnv({}, 'local');
+  assertAppEnv({ APP_ENV: 'staging' }, 'staging');
+  assertAppEnv({ APP_ENV: '' }, '');
+
+  const dotenv = join(root, '.env');
+  await writeFile(dotenv, 'APP_ENV=testing\n');
+  assertAppEnv({}, '<ausente>');
+  assertAppEnv({ APP_ENV: 'staging' }, 'staging');
+  assert.equal(await readFile(dotenv, 'utf8'), 'APP_ENV=testing\n');
 });
 
 test('aplica true e false, preserva perfil e substitui link sem alterá-lo', async (t) => {
