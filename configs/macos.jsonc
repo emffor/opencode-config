@@ -62,7 +62,15 @@
       // Engenharia reversa executada no Mac.
       "rea": {
         "type": "local",
-        "command": ["fnm", "exec", "--using=default", "npx", "-y", "rea-agents@6.7.0", "mcp"],
+        "command": [
+          "fnm",
+          "exec",
+          "--using=default",
+          "npx",
+          "-y",
+          "rea-agents@6.7.0",
+          "mcp",
+        ],
         "disabled": false,
       },
       // Engenharia reversa executada no servidor via SSH.
@@ -83,6 +91,17 @@
           "catalog": 60000,
         },
         "disabled": false,
+      },
+      "photocraft": {
+        "type": "local",
+        "command": [
+          "/Users/emffor/.local/bin/photocraft-cli",
+          "mcp",
+          "--bridge",
+          "127.0.0.1:7878",
+          "--control-token-file",
+          "/Users/emffor/.config/photocraft/control.token",
+        ],
       },
     },
   },
